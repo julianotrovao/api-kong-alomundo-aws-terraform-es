@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  # --- COLETOR CENTRAL DE MONITORAMENTO ---
+  otel-collector:
+    image: otel/opentelemetry-collector:latest
+    command: ["--config=/etc/otel-config.yaml"]
+    volumes:
+      - ./otel-config.yaml:/etc/otel-config.yaml
+    networks:
+      backend-net:
+        aliases:
+          - monitoramento-opentelemetry.devops.local
+
+  # --- API PYTHON ALOMUNDO ---
+  alomundo-api:
+    build: .
+    environment:
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://monitoramento-opentelemetry.devops.local:4317
+      - OTEL_SERVICE_NAME=alomundo-api
+    depends_on:
+      - otel-collector
+    networks:
+      backend-net:
+        aliases:
+          - alomundo-api.devops.local
+
+  # --- KONG API GATEWAY (Modo DB-less) ---
+  kong:
+    image: kong:latest
+    environment:
+      KONG_DATABASE: "off"
+      KONG_PROXY_LISTEN: "0.0.0.0:8000"
+      KONG_ADMIN_LISTEN: "0.0.0.0:8001"
+      KONG_DECLARATIVE_CONFIG: "/usr/local/kong/declarative/kong.yml"
+    ports:
+      - "8000:8000" # Proxy
+      - "8001:8001" # Admin API
+    volumes:
+      - ./kong.yml:/usr/local/kong/declarative/kong.yml
+    networks:
+      - backend-net
+
+networks:
+  backend-net:
+    driver: bridge

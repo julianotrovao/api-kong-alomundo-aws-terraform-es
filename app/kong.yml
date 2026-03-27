@@ -1,0 +1,12 @@
+_format_version: "3.0"
+services:
+  - name: alomundo-service
+    url: http://alomundo-api.devops.local:5000
+    routes:
+      - name: alomundo-route
+        paths:
+          - /alomundo
+    plugins:
+      - name: opentelemetry
+        config:
+          endpoint: http://monitoramento-opentelemetry.devops.local:4318/v1/traces
